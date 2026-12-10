@@ -11,6 +11,7 @@ body { background: var(--page); color: var(--text); }
 .border, .border-b { border-color: var(--border); }
 input, select, textarea { background-color: var(--field); color: var(--text); border-color: var(--border); }
 :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+:root:not(.theme-light) .text-blue-700 { color: #93c5fd !important; }
 :root:not(.theme-light) .text-amber-800 { color: #fde68a !important; }
 :root:not(.theme-light) .text-amber-900 { color: #fde68a !important; }
 :root:not(.theme-light) .bg-amber-50 { background-color: #422006 !important; }
