@@ -12,6 +12,11 @@ import {
   type MapPoint,
 } from "@/lib/map";
 
+// MapLibre 6's ESM worker URL is not inferred reliably by Next.js Turbopack.
+maplibregl.setWorkerUrl(
+  new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString(),
+);
+
 const STYLE_URL = "/api/map/style";
 const SOURCE_ID = "admin-points";
 
