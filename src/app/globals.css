@@ -1,1 +1,22 @@
 @import "tailwindcss";
+
+:root { color-scheme: dark; --page: #0b1220; --surface: #111c2e; --surface-muted: #17243a; --text: #e5edf8; --muted: #a7b6ca; --border: #34445c; --field: #0b1525; }
+:root.theme-light { color-scheme: light; --page: #f9fafb; --surface: #fff; --surface-muted: #f9fafb; --text: #111827; --muted: #4b5563; --border: #d1d5db; --field: #fff; }
+body { background: var(--page); color: var(--text); }
+.bg-gray-50, .bg-white { background-color: var(--surface) !important; }
+.bg-gray-100 { background-color: var(--surface-muted) !important; }
+.text-gray-900 { color: var(--text) !important; }
+.text-gray-700 { color: var(--text) !important; }
+.text-gray-600, .text-gray-500 { color: var(--muted) !important; }
+.border, .border-b { border-color: var(--border); }
+input, select, textarea { background-color: var(--field); color: var(--text); border-color: var(--border); }
+:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+:root:not(.theme-light) .text-amber-800 { color: #fde68a !important; }
+:root:not(.theme-light) .text-amber-900 { color: #fde68a !important; }
+:root:not(.theme-light) .bg-amber-50 { background-color: #422006 !important; }
+:root:not(.theme-light) .border-amber-300 { border-color: #a16207 !important; }
+:root:not(.theme-light) .text-red-800, :root:not(.theme-light) .text-red-700 { color: #fca5a5 !important; }
+:root:not(.theme-light) .bg-red-50 { background-color: #450a0a !important; }
+:root:not(.theme-light) .bg-green-50 { background-color: #052e16 !important; }
+:root:not(.theme-light) .text-green-800 { color: #86efac !important; }
+a { color: inherit; }

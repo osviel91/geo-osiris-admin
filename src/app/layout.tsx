@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { getCurrentUser } from "@/lib/auth";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                     Sign out
                   </a>
                 </span>
+                <ThemeToggle />
               </nav>
             </header>
             <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
