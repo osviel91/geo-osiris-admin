@@ -25,7 +25,10 @@ the Geo API.
 | `GEO_ADMIN_TOKEN` | yes | Scoped bearer token (`geo.read`+`geo.stage`+`geo.admin`, never `geo.publish`/`geo.approve`); never sent to the browser |
 | `GEO_APPROVE_TOKEN` | yes | Server-only bearer token (`geo.read`+`geo.approve`, never `geo.publish`/`geo.stage`/`geo.admin`) used exclusively by the approval decision path; never sent to the browser |
 | `ADMIN_PROXY_SECRET` | yes | Shared secret proving the request came through the trusted proxy. Without it, all identity is rejected (fail closed). |
+| `ADMIN_PUBLIC_ORIGIN` | conditional | Exact public browser origin (`scheme://host:port`) when the proxy routes a public alias to an internal hostname. The alias exception applies only to this origin. |
 | `AUTHELIA_PORTAL_URL` | no | Authelia portal URL for the "Sign out" link |
+
+Set `ADMIN_PUBLIC_ORIGIN` to the exact browser origin, including a non-default port (for example `https://geo-admin.example.test:8443`), when the proxy's forwarded host differs from that origin. Do not use a URL path or wildcard.
 
 Copy `.env.example` to `.env.local` for development. Local development requires
 a matching `ADMIN_PROXY_SECRET` and manually supplied identity headers.

@@ -87,13 +87,34 @@ function requestHost(request: Request): string | null {
 function sameOrigin(request: Request): boolean {
   const source = request.headers.get("origin") ?? request.headers.get("referer");
   if (!source) return false;
-  const host = requestHost(request);
-  if (!host) return false;
+
+  let sourceUrl: URL;
   try {
-    return new URL(source).host === host;
+    sourceUrl = new URL(source);
   } catch {
     return false;
   }
+
+  // The trusted proxy may route a public alias to an internal server_name. In
+  // that case, accept only the explicitly configured browser origin, including
+  // its scheme and port; never treat an arbitrary forwarded host as an alias.
+  const publicOrigin = process.env.ADMIN_PUBLIC_ORIGIN?.trim();
+  if (publicOrigin) {
+    try {
+      const configuredUrl = new URL(publicOrigin);
+      const isOriginOnly =
+        configuredUrl.origin === publicOrigin &&
+        configuredUrl.pathname === "/" &&
+        !configuredUrl.search &&
+        !configuredUrl.hash;
+      if (isOriginOnly && sourceUrl.origin === configuredUrl.origin) return true;
+    } catch {
+      // An invalid allowlist entry must not weaken the normal same-host check.
+    }
+  }
+
+  const host = requestHost(request);
+  return Boolean(host && sourceUrl.host === host);
 }
 
 export type Authorization = { user: User } | { response: Response };
