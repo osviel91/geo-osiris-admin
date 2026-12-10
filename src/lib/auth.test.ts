@@ -81,6 +81,17 @@ describe("proxy identity trust boundary", () => {
     expect("user" in authorize(request(identityHeaders()), { mutation: true })).toBe(true);
   });
 
+  it("accepts a mutation from the public Geo Admin alias behind the trusted proxy", () => {
+    const internal = new Request("http://0.0.0.0:3000/api/layers/empty", {
+      method: "DELETE",
+      headers: identityHeaders({
+        origin: "https://geo-admin.osvil.duckdns.org",
+        "x-forwarded-host": "geo-admin.osvil.duckdns.org",
+      }),
+    });
+    expect("user" in authorize(internal, { mutation: true })).toBe(true);
+  });
+
   it("uses the proxy-forwarded host for the CSRF check when request.url is internal", () => {
     const internal = new Request("http://0.0.0.0:3000/api/x", {
       method: "POST",
