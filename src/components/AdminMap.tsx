@@ -12,7 +12,7 @@ import {
   type MapPoint,
 } from "@/lib/map";
 
-const STYLE_URL = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const STYLE_URL = "/api/map/style";
 const SOURCE_ID = "admin-points";
 
 export function AdminMap({
