@@ -14,6 +14,7 @@ describe("proxy identity trust boundary", () => {
 
   afterEach(() => {
     delete process.env.ADMIN_PROXY_SECRET;
+    delete process.env.ADMIN_PUBLIC_ORIGIN;
   });
 
   it("accepts identity injected by the trusted proxy", () => {
@@ -81,15 +82,43 @@ describe("proxy identity trust boundary", () => {
     expect("user" in authorize(request(identityHeaders()), { mutation: true })).toBe(true);
   });
 
-  it("accepts a mutation from the public Geo Admin alias behind the trusted proxy", () => {
+  it("accepts a mutation from the configured public Geo Admin origin behind the trusted proxy", () => {
+    process.env.ADMIN_PUBLIC_ORIGIN = "https://geo-admin.osviel.duckdns.org:8443";
     const internal = new Request("http://0.0.0.0:3000/api/layers/empty", {
       method: "DELETE",
       headers: identityHeaders({
-        origin: "https://geo-admin.osvil.duckdns.org",
-        "x-forwarded-host": "geo-admin.osvil.duckdns.org",
+        origin: "https://geo-admin.osviel.duckdns.org:8443",
+        "x-forwarded-host": "geo-admin.osiris.home.arpa",
       }),
     });
     expect("user" in authorize(internal, { mutation: true })).toBe(true);
+  });
+
+  it("does not treat an unconfigured alias as same-origin", () => {
+    const internal = new Request("http://0.0.0.0:3000/api/layers/empty", {
+      method: "DELETE",
+      headers: identityHeaders({
+        origin: "https://geo-admin.osviel.duckdns.org:8443",
+        "x-forwarded-host": "geo-admin.osiris.home.arpa",
+      }),
+    });
+    const result = authorize(internal, { mutation: true });
+    expect("response" in result).toBe(true);
+    if ("response" in result) expect(result.response.status).toBe(403);
+  });
+
+  it("requires the configured public origin's exact port", () => {
+    process.env.ADMIN_PUBLIC_ORIGIN = "https://geo-admin.osviel.duckdns.org:8443";
+    const internal = new Request("http://0.0.0.0:3000/api/layers/empty", {
+      method: "DELETE",
+      headers: identityHeaders({
+        origin: "https://geo-admin.osviel.duckdns.org",
+        "x-forwarded-host": "geo-admin.osiris.home.arpa",
+      }),
+    });
+    const result = authorize(internal, { mutation: true });
+    expect("response" in result).toBe(true);
+    if ("response" in result) expect(result.response.status).toBe(403);
   });
 
   it("uses the proxy-forwarded host for the CSRF check when request.url is internal", () => {
