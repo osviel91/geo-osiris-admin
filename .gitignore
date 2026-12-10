@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# generated MapLibre worker assets (copied from node_modules before build/dev/test)
+/public/maplibre-gl/
+
 # production
 /build
 
