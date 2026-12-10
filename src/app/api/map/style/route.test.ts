@@ -5,6 +5,8 @@ import { GET } from "./route";
 
 const originalFetch = globalThis.fetch;
 const originalSecret = process.env.ADMIN_PROXY_SECRET;
+const originalPublicOrigin = process.env.ADMIN_PUBLIC_ORIGIN;
+const publicOrigin = "https://geo-admin.test";
 const authorizedRequest = () =>
   new Request("http://admin.test/api/map/style", { headers: identityHeaders() });
 
@@ -25,6 +27,7 @@ describe("GET /api/map/style", () => {
 
   beforeEach(() => {
     process.env.ADMIN_PROXY_SECRET = PROXY_SECRET;
+    process.env.ADMIN_PUBLIC_ORIGIN = publicOrigin;
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -33,6 +36,8 @@ describe("GET /api/map/style", () => {
     vi.stubGlobal("fetch", originalFetch);
     if (originalSecret === undefined) delete process.env.ADMIN_PROXY_SECRET;
     else process.env.ADMIN_PROXY_SECRET = originalSecret;
+    if (originalPublicOrigin === undefined) delete process.env.ADMIN_PUBLIC_ORIGIN;
+    else process.env.ADMIN_PUBLIC_ORIGIN = originalPublicOrigin;
   });
 
   it("rejects requests without trusted proxy identity before fetching CARTO", async () => {
@@ -40,6 +45,28 @@ describe("GET /api/map/style", () => {
 
     expect(response.status).toBe(401);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the request origin in local development when no public origin is configured", async () => {
+    delete process.env.ADMIN_PUBLIC_ORIGIN;
+    fetchMock.mockResolvedValue(Response.json(cartoStyle));
+
+    const response = await GET(authorizedRequest());
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).sprite).toBe(
+      "http://admin.test/api/map/assets/v/release/gl/positron-gl-style/sprite",
+    );
+  });
+
+  it("rejects an invalid configured public origin", async () => {
+    process.env.ADMIN_PUBLIC_ORIGIN = "https://geo-admin.test/subpath";
+    fetchMock.mockResolvedValue(Response.json(cartoStyle));
+
+    const response = await GET(authorizedRequest());
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "Map style unavailable" });
   });
 
   it("fetches the fixed CARTO style and rewrites its resources to same-origin URLs", async () => {
@@ -50,12 +77,12 @@ describe("GET /api/map/style", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
     expect(await response.json()).toMatchObject({
-      glyphs: "/api/map/assets/v/release/fonts/{fontstack}/{range}.pbf",
-      sprite: "/api/map/assets/v/release/gl/positron-gl-style/sprite",
+      glyphs: `${publicOrigin}/api/map/assets/v/release/fonts/{fontstack}/{range}.pbf`,
+      sprite: `${publicOrigin}/api/map/assets/v/release/gl/positron-gl-style/sprite`,
       sources: {
         streets: {
           tiles: [
-            "/api/map/assets/v/release/vectortiles/carto.streets/v2/{z}/{x}/{y}.mvt",
+            `${publicOrigin}/api/map/assets/v/release/vectortiles/carto.streets/v2/{z}/{x}/{y}.mvt`,
           ],
         },
       },
