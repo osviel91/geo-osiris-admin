@@ -8,7 +8,7 @@ export type CartoStyle = {
   [key: string]: unknown;
 };
 
-function rewriteAssetUrl(value: string): string {
+function rewriteAssetUrl(value: string, assetOrigin: string): string {
   const url = new URL(value);
   if (
     url.protocol !== "https:" ||
@@ -21,20 +21,29 @@ function rewriteAssetUrl(value: string): string {
   ) {
     throw new Error("Unexpected CARTO asset URL");
   }
-  return `${ASSET_PREFIX}${value.slice(url.origin.length)}`;
+  return `${new URL(assetOrigin).origin}${ASSET_PREFIX}${value.slice(url.origin.length)}`;
 }
 
-export function rewriteCartoStyle(style: unknown): CartoStyle {
+export function rewriteCartoStyle(style: unknown, assetOrigin: string): CartoStyle {
+  const originUrl = new URL(assetOrigin);
+  if (
+    originUrl.origin !== assetOrigin ||
+    originUrl.pathname !== "/" ||
+    originUrl.search ||
+    originUrl.hash
+  ) {
+    throw new Error("Invalid Geo Admin asset origin");
+  }
   if (!style || typeof style !== "object" || Array.isArray(style)) {
     throw new Error("Invalid CARTO style document");
   }
 
   const rewritten = structuredClone(style) as CartoStyle;
   if (typeof rewritten.glyphs === "string") {
-    rewritten.glyphs = rewriteAssetUrl(rewritten.glyphs);
+    rewritten.glyphs = rewriteAssetUrl(rewritten.glyphs, assetOrigin);
   }
   if (typeof rewritten.sprite === "string") {
-    rewritten.sprite = rewriteAssetUrl(rewritten.sprite);
+    rewritten.sprite = rewriteAssetUrl(rewritten.sprite, assetOrigin);
   }
 
   for (const source of Object.values(rewritten.sources ?? {})) {
@@ -42,7 +51,7 @@ export function rewriteCartoStyle(style: unknown): CartoStyle {
       throw new Error("CARTO style must provide tile templates directly");
     }
     if (Array.isArray(source.tiles)) {
-      source.tiles = source.tiles.map((tile) => rewriteAssetUrl(tile));
+      source.tiles = source.tiles.map((tile) => rewriteAssetUrl(tile, assetOrigin));
     }
   }
 
