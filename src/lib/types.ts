@@ -230,3 +230,23 @@ export type SourceSyncResult = {
   last_success_at: string | null;
   last_error: string | null;
 };
+
+export type McpCredentialMode = "read" | "staging";
+
+export type McpCredential = {
+  id: string;
+  client_id: string;
+  name: string;
+  mode: McpCredentialMode;
+  created_at: string;
+  created_by: string;
+  revoked_at: string | null;
+  revoked_by: string | null;
+};
+
+export type McpCredentialCreate = {
+  name: string;
+  mode: McpCredentialMode;
+};
+
+export type McpCredentialWithToken = McpCredential & { token: string };

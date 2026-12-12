@@ -12,6 +12,9 @@ import type {
   ImportSummary,
   LayerCreate,
   LayerUpdate,
+  McpCredential,
+  McpCredentialCreate,
+  McpCredentialWithToken,
   Page,
   SourceSyncResult,
 } from "@/lib/types";
@@ -316,4 +319,26 @@ export function getSource(sourceId: string): Promise<AdminSource> {
 
 export function syncSource(sourceId: string): Promise<SourceSyncResult> {
   return geoFetch(`/api/v1/admin/sources/${sourceId}/sync`, { method: "POST" });
+}
+
+export function listMcpCredentials(): Promise<Page<McpCredential>> {
+  return geoFetch("/api/v1/admin/mcp-credentials");
+}
+
+export function createMcpCredential(
+  body: McpCredentialCreate,
+  approverId: string,
+): Promise<McpCredentialWithToken> {
+  return geoFetch("/api/v1/admin/mcp-credentials", {
+    method: "POST",
+    headers: { "X-Approver-Identity": approverId },
+    body: JSON.stringify(body),
+  });
+}
+
+export function revokeMcpCredential(id: string, approverId: string): Promise<McpCredential> {
+  return geoFetch(`/api/v1/admin/mcp-credentials/${encodeURIComponent(id)}/revoke`, {
+    method: "POST",
+    headers: { "X-Approver-Identity": approverId },
+  });
 }
