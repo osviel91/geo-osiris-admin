@@ -1,7 +1,11 @@
 import { GeoApiError } from "@/lib/geo-api";
 
-export function okResponse(data: unknown, status = 200): Response {
-  return Response.json({ ok: true, data }, { status });
+export function okResponse(
+  data: unknown,
+  status = 200,
+  headers?: Record<string, string>,
+): Response {
+  return Response.json({ ok: true, data }, { status, headers });
 }
 
 export function failResponse(status: number, message: string): Response {
