@@ -32,6 +32,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link href="/sources" className="text-sm text-gray-600 hover:text-gray-900">
                   Sources
                 </Link>
+                <Link href="/agents" className="text-sm text-gray-600 hover:text-gray-900">
+                  Agent credentials
+                </Link>
                 <Link href="/approvals" className="text-sm text-gray-600 hover:text-gray-900">
                   Approvals
                 </Link>
