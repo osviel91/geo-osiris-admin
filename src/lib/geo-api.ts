@@ -9,6 +9,7 @@ import type {
   CsvMapping,
   FeatureWrite,
   ImportApproval,
+  ImportApprovalBatch,
   ImportSummary,
   LayerCreate,
   LayerUpdate,
@@ -302,6 +303,36 @@ export function decideApproval(
     method: "POST",
     body: JSON.stringify({ decision, reason }),
   });
+}
+
+export function listApprovalBatches(
+  options: { limit?: number; cursor?: string | null; state?: string | null } = {},
+): Promise<Page<ImportApprovalBatch>> {
+  const query = new URLSearchParams();
+  query.set("limit", String(options.limit ?? 100));
+  if (options.cursor) query.set("cursor", options.cursor);
+  if (options.state) query.set("state", options.state);
+  return geoFetch(`/api/v1/admin/approval-batches?${query.toString()}`);
+}
+
+export function getApprovalBatch(batchId: string): Promise<ImportApprovalBatch> {
+  return geoFetch(`/api/v1/admin/approval-batches/${batchId}`);
+}
+
+export function decideApprovalBatch(
+  batchId: string,
+  decision: "approve" | "reject",
+  reason: string | undefined,
+  approverId: string,
+): Promise<ImportApprovalBatch> {
+  return approveFetch(
+    `/api/v1/admin/import-batches/${batchId}/approval`,
+    approverId,
+    {
+      method: "POST",
+      body: JSON.stringify({ decision, reason }),
+    },
+  );
 }
 
 export function listSources(

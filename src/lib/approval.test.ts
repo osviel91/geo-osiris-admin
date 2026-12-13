@@ -13,14 +13,14 @@ describe("approval helpers", () => {
     for (const state of APPROVAL_STATES) {
       expect(approvalStateLabel(state)).toBeTruthy();
     }
-    expect(approvalStateLabel("executed")).toBe("Published");
+    expect(approvalStateLabel("executed")).toBe("Executed");
   });
 
   it("explains every non-pending state and leaves pending actionable", () => {
     expect(approvalStateExplanation("pending")).toBeNull();
     expect(approvalStateExplanation("stale")).toBe("Import changed after this request.");
     expect(approvalStateExplanation("expired")).toBe("This request expired.");
-    expect(approvalStateExplanation("executed")).toBe("Already executed.");
+    expect(approvalStateExplanation("executed")).toContain("does not mean the data is visible");
   });
 
   it("only allows deciding a pending request", () => {
