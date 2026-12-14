@@ -78,7 +78,7 @@ export type LayerCreate = {
 };
 
 export type LayerUpdate = Partial<
-  Pick<AdminLayer, "name" | "description" | "category" | "enabled" | "style" | "metadata_">
+  Pick<AdminLayer, "name" | "description" | "category" | "style" | "metadata_">
 >;
 
 export function isManaged(layer: Pick<AdminLayer, "mode">): boolean {

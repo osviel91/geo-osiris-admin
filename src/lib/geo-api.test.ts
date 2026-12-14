@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GeoApiError, geoFetch, listFeatures, listLayers } from "@/lib/geo-api";
+import {
+  disableLayer,
+  enableLayer,
+  GeoApiError,
+  geoFetch,
+  listFeatures,
+  listLayers,
+} from "@/lib/geo-api";
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -47,6 +54,28 @@ describe("geo-api server client", () => {
     expect(url.searchParams.get("cursor")).toBe(cursor);
     expect(url.searchParams.get("status")).toBe("published");
     expect(page.next_cursor).toBe("next==");
+  });
+
+  it("routes layer state changes through the audited lifecycle endpoints", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ id: "layer-1" }))
+      .mockResolvedValueOnce(jsonResponse({ id: "layer-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await enableLayer("layer-1");
+    await disableLayer("layer-1");
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "http://geo.test/api/v1/admin/layers/layer-1/enable",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "http://geo.test/api/v1/admin/layers/layer-1/disable",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("surfaces 401 as a GeoApiError with status 401", async () => {

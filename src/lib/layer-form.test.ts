@@ -87,7 +87,6 @@ describe("layer form", () => {
       name: "Renamed",
       description: null,
       category: "c",
-      enabled: false,
       style: {},
       metadata_: {},
     });

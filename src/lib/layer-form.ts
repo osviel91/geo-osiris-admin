@@ -61,7 +61,6 @@ export function buildLayerUpdate(fields: LayerFormFields): LayerUpdate {
     name: fields.name.trim(),
     description: fields.description?.trim() || null,
     category: fields.category.trim(),
-    enabled: fields.enabled ?? false,
     style: buildStyle(fields),
     metadata_: buildMetadata(fields),
   };
