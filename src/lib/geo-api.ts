@@ -175,6 +175,14 @@ export function updateLayer(layerId: string, body: LayerUpdate): Promise<AdminLa
   });
 }
 
+export function disableLayer(layerId: string): Promise<void> {
+  return geoFetch(`/api/v1/admin/layers/${layerId}/disable`, { method: "POST" });
+}
+
+export function enableLayer(layerId: string): Promise<void> {
+  return geoFetch(`/api/v1/admin/layers/${layerId}/enable`, { method: "POST" });
+}
+
 export function listFeatures(
   layerId: string,
   options: { limit?: number; cursor?: string | null; status?: string | null } = {},

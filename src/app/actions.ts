@@ -8,6 +8,9 @@ import {
   archiveFeature,
   createFeature,
   createLayer,
+  disableLayer,
+  enableLayer,
+  getLayer,
   updateFeature,
   updateLayer,
 } from "@/lib/geo-api";
@@ -85,7 +88,12 @@ export async function updateLayerAction(
   const fields = layerFields(formData);
   if (!layerId) return { error: { status: 422, message: "Missing layer id." } };
   try {
+    const currentLayer = await getLayer(layerId);
     await updateLayer(layerId, buildLayerUpdate(fields));
+    if (fields.enabled !== currentLayer.enabled) {
+      if (fields.enabled) await enableLayer(layerId);
+      else await disableLayer(layerId);
+    }
   } catch (error) {
     return { error: describeError(error) };
   }
