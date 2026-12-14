@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { decideApproval, getApproval, listApprovals } from "@/lib/geo-api";
+import {
+  decideApproval,
+  decideApprovalBatch,
+  getApproval,
+  getApprovalBatch,
+  listApprovalBatches,
+  listApprovals,
+} from "@/lib/geo-api";
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -81,5 +88,51 @@ describe("geo-api approval client", () => {
       status: 500,
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lists approval batches with the admin credential and filters", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ items: [], next_cursor: null }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listApprovalBatches({ limit: 25, state: "active" });
+
+    const url = new URL(String(lastCall(fetchMock)[0]));
+    expect(url.pathname).toBe("/api/v1/admin/approval-batches");
+    expect(url.searchParams.get("limit")).toBe("25");
+    expect(url.searchParams.get("state")).toBe("active");
+    expect((lastCall(fetchMock)[1].headers as Headers).get("Authorization")).toBe(
+      "Bearer admin-token",
+    );
+  });
+
+  it("reads one approval batch with the admin credential", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: "b1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getApprovalBatch("b1");
+
+    expect(String(lastCall(fetchMock)[0])).toBe(
+      "http://geo.test/api/v1/admin/approval-batches/b1",
+    );
+    expect((lastCall(fetchMock)[1].headers as Headers).get("Authorization")).toBe(
+      "Bearer admin-token",
+    );
+  });
+
+  it("decides a batch with the approve credential and trusted identity header", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: "b1", state: "approved" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await decideApprovalBatch("b1", "approve", undefined, "admin");
+
+    const [url, init] = lastCall(fetchMock);
+    expect(String(url)).toBe("http://geo.test/api/v1/admin/import-batches/b1/approval");
+    expect(init.method).toBe("POST");
+    const headers = init.headers as Headers;
+    expect(headers.get("Authorization")).toBe("Bearer approve-token");
+    expect(headers.get("X-Approver-Identity")).toBe("admin");
+    expect(JSON.parse(String(init.body))).toEqual({ decision: "approve" });
   });
 });

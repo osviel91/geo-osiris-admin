@@ -128,6 +128,40 @@ export type ImportApproval = {
   unresolved_candidate_count: number;
 };
 
+export type ImportApprovalBatchItem = {
+  import_id: string;
+  fingerprint: string;
+  manifest_fingerprint: string;
+  layer_id: string;
+  layer_slug: string;
+  layer_name: string;
+  filename: string;
+  format: string;
+  row_count: number;
+  valid_count: number;
+  invalid_count: number;
+  candidate_count: number;
+  resolved_candidate_count: number;
+  unresolved_candidate_count: number;
+};
+
+export type ImportApprovalBatch = {
+  id: string;
+  fingerprint: string;
+  requested_status: "draft" | "published";
+  requester: string;
+  requested_at: string;
+  state: ApprovalState;
+  approver: string | null;
+  approved_at: string | null;
+  rejection_reason: string | null;
+  expires_at: string;
+  executor: string | null;
+  executed_at: string | null;
+  failure_reason: string | null;
+  items: ImportApprovalBatchItem[];
+};
+
 export type ImportBase = {
   id: string;
   layer_id: string;

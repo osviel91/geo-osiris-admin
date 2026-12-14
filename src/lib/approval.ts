@@ -23,7 +23,7 @@ export function approvalStateLabel(state: ApprovalState): string {
     case "stale":
       return "Stale";
     case "executed":
-      return "Published";
+      return "Executed";
     case "failed":
       return "Failed";
   }
@@ -42,9 +42,9 @@ export function approvalStateExplanation(state: ApprovalState): string | null {
     case "stale":
       return "Import changed after this request.";
     case "executed":
-      return "Already executed.";
+      return "The publisher processed this approved request. Check its requested output and layer state; execution alone does not mean the data is visible.";
     case "failed":
-      return "Publication failed for this request.";
+      return "Publisher execution failed for this request.";
   }
 }
 

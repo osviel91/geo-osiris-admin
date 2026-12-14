@@ -38,6 +38,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Link href="/approvals" className="text-sm text-gray-600 hover:text-gray-900">
                   Approvals
                 </Link>
+                <Link
+                  href="/help/import-workflow"
+                  className="text-sm text-gray-600 hover:text-gray-900"
+                >
+                  Ayuda
+                </Link>
                 <span className="ml-auto text-sm text-gray-600">
                   {user.displayName}
                   {" · "}

@@ -57,6 +57,9 @@ export default async function ApprovalsPage({
           Human review of import publication requests. Approving does not publish; the
           isolated publisher executes approved imports.
         </p>
+        <Link className="text-sm text-blue-700 hover:underline" href="/approvals/batches">
+          Review batch approvals
+        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
