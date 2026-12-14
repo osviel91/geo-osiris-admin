@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { updateLayerAction } from "@/app/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { disableLayer, enableLayer, getLayer, updateLayer } from "@/lib/geo-api";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { AdminLayer } from "@/lib/types";
 
 vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn() }));
@@ -74,5 +76,18 @@ describe("updateLayerAction", () => {
 
     expect(enableLayer).not.toHaveBeenCalled();
     expect(disableLayer).not.toHaveBeenCalled();
+  });
+
+  it("returns an error and does not revalidate or redirect when the lifecycle update fails", async () => {
+    vi.mocked(getLayer).mockResolvedValue({ enabled: false } as AdminLayer);
+    vi.mocked(enableLayer).mockRejectedValue(new Error("lifecycle unavailable"));
+
+    const result = await updateLayerAction(null, layerForm(true));
+
+    expect(updateLayer).toHaveBeenCalledOnce();
+    expect(enableLayer).toHaveBeenCalledWith("layer-1");
+    expect(result?.error).toMatchObject({ message: "lifecycle unavailable" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
   });
 });
