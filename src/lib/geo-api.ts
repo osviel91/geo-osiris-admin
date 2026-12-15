@@ -6,7 +6,11 @@ import type {
   AdminImportRow,
   AdminLayer,
   AdminSource,
+  BatchFeatureStatus,
+  BulkFeatureStatusBody,
   CsvMapping,
+  FeatureStatusBatchResult,
+  FeatureStatusCounts,
   FeatureWrite,
   ImportApproval,
   ImportApprovalBatch,
@@ -183,6 +187,13 @@ export function enableLayer(layerId: string): Promise<void> {
   return geoFetch(`/api/v1/admin/layers/${layerId}/enable`, { method: "POST" });
 }
 
+export function deleteEmptyLayer(layerId: string, confirmation: string): Promise<void> {
+  return geoFetch(`/api/v1/admin/layers/${layerId}`, {
+    method: "DELETE",
+    body: JSON.stringify({ confirmation }),
+  });
+}
+
 export function listFeatures(
   layerId: string,
   options: { limit?: number; cursor?: string | null; status?: string | null } = {},
@@ -221,6 +232,26 @@ export function updateFeature(
 
 export function archiveFeature(featureId: string): Promise<void> {
   return geoFetch(`/api/v1/admin/features/${featureId}`, { method: "DELETE" });
+}
+
+export function getFeatureStatusCounts(
+  layerId: string,
+  status?: BatchFeatureStatus,
+): Promise<FeatureStatusCounts> {
+  const query = status ? `?${new URLSearchParams({ status }).toString()}` : "";
+  return geoFetch(
+    `/api/v1/admin/layers/${layerId}/features/status-counts${query}`,
+  );
+}
+
+export function bulkUpdateFeatureStatuses(
+  layerId: string,
+  body: BulkFeatureStatusBody,
+): Promise<FeatureStatusBatchResult> {
+  return geoFetch(`/api/v1/admin/layers/${layerId}/features/bulk-status`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
 }
 
 export type StageImportBody = {

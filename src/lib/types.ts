@@ -36,6 +36,24 @@ export type Provenance = {
 };
 
 export type FeatureStatus = "draft" | "published" | "stale" | "archived";
+export type BatchFeatureStatus = Exclude<FeatureStatus, "archived">;
+export type FeatureStatusCounts = Record<BatchFeatureStatus, number>;
+export type BulkFeatureStatusBody = {
+  target_status: BatchFeatureStatus;
+  filter_status?: BatchFeatureStatus | null;
+  expected_count: number;
+};
+export type FeatureStatusBatchResult = {
+  layer_id: string;
+  target_status: BatchFeatureStatus;
+  matched_count: number;
+  updated_count: number;
+  batch_id: string | null;
+};
+
+export function isBatchFeatureStatus(value: string): value is BatchFeatureStatus {
+  return value === "draft" || value === "published" || value === "stale";
+}
 
 export type PointGeometry = { type: "Point"; coordinates: [number, number] };
 

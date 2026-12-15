@@ -1,13 +1,23 @@
 import Link from "next/link";
 
 import { updateLayerAction } from "@/app/actions";
+import { BulkFeatureStatus } from "@/components/BulkFeatureStatus";
+import { DeleteEmptyLayer } from "@/components/DeleteEmptyLayer";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { LayerForm } from "@/components/LayerForm";
 import { Pagination } from "@/components/Pagination";
 import { describeError } from "@/lib/errors";
-import { getLayer, listFeatures } from "@/lib/geo-api";
+import { getFeatureStatusCounts, getLayer, listFeatures } from "@/lib/geo-api";
 import { featureCoordinates } from "@/lib/map";
-import { isManaged, type AdminFeature, type AdminLayer, type Page } from "@/lib/types";
+import {
+  isBatchFeatureStatus,
+  isManaged,
+  type AdminFeature,
+  type AdminLayer,
+  type BatchFeatureStatus,
+  type FeatureStatusCounts,
+  type Page,
+} from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +32,15 @@ export default async function LayerDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ cursor?: string; status?: string }>;
+  searchParams: Promise<{
+    cursor?: string;
+    status?: string;
+    batchUpdated?: string;
+    batchTarget?: string;
+  }>;
 }) {
   const { id } = await params;
-  const { cursor, status } = await searchParams;
+  const { cursor, status, batchUpdated, batchTarget } = await searchParams;
 
   let layer: AdminLayer;
   let features: Page<AdminFeature>;
@@ -44,6 +59,25 @@ export default async function LayerDetailPage({
   }
 
   const managed = isManaged(layer);
+  const validStatusFilter =
+    status === undefined || status === "" || isBatchFeatureStatus(status);
+  const filterStatus: BatchFeatureStatus | null =
+    status && isBatchFeatureStatus(status) ? status : null;
+  let statusCounts: FeatureStatusCounts | null = null;
+  let statusCountsError: ReturnType<typeof describeError> | undefined;
+  if (managed && validStatusFilter) {
+    try {
+      statusCounts = await getFeatureStatusCounts(id, filterStatus ?? undefined);
+    } catch (error) {
+      statusCountsError = describeError(error);
+    }
+  }
+  const updatedCount = /^\d+$/.test(batchUpdated ?? "")
+    ? Number(batchUpdated)
+    : null;
+  const updatedTarget = batchTarget && isBatchFeatureStatus(batchTarget)
+    ? batchTarget
+    : null;
   const labelProperty =
     typeof layer.style?.label_property === "string" ? layer.style.label_property : undefined;
 
@@ -126,6 +160,15 @@ export default async function LayerDetailPage({
         )}
       </div>
 
+      {managed && (
+        <DeleteEmptyLayer
+          layerId={layer.id}
+          layerSlug={layer.slug}
+          enabled={layer.enabled}
+          featureCount={layer.feature_count}
+        />
+      )}
+
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">Features</h2>
@@ -149,6 +192,21 @@ export default async function LayerDetailPage({
             </button>
           </form>
         </div>
+
+        {managed && statusCounts && validStatusFilter && (
+          <BulkFeatureStatus
+            layerId={layer.id}
+            layerEnabled={layer.enabled}
+            filterStatus={filterStatus}
+            counts={statusCounts}
+          />
+        )}
+        {statusCountsError && <ErrorBanner error={statusCountsError} />}
+        {updatedCount !== null && updatedTarget && (
+          <p role="status" className="text-sm text-green-800">
+            Updated {updatedCount} feature{updatedCount === 1 ? "" : "s"} to {updatedTarget}.
+          </p>
+        )}
 
         {features.items.length === 0 ? (
           <p className="text-sm text-gray-600">No features.</p>
