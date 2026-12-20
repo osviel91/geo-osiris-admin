@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  bulkUpdateFeatureStatuses,
+  deleteEmptyLayer,
   disableLayer,
   enableLayer,
   GeoApiError,
+  getFeatureStatusCounts,
   geoFetch,
   listFeatures,
   listLayers,
@@ -75,6 +78,60 @@ describe("geo-api server client", () => {
       2,
       "http://geo.test/api/v1/admin/layers/layer-1/disable",
       expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("sends the layer slug with the empty-layer delete request", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(null));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await deleteEmptyLayer("layer-1", "phase4-smoke");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://geo.test/api/v1/admin/layers/layer-1",
+      expect.objectContaining({
+        method: "DELETE",
+        body: JSON.stringify({ confirmation: "phase4-smoke" }),
+      }),
+    );
+  });
+
+  it("loads exact feature status counts for the selected layer filter", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ draft: 7, published: 2, stale: 1 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const counts = await getFeatureStatusCounts("layer-1", "draft");
+
+    expect(counts).toEqual({ draft: 7, published: 2, stale: 1 });
+    expect(String((fetchMock.mock.calls[0] as [string])[0])).toBe(
+      "http://geo.test/api/v1/admin/layers/layer-1/features/status-counts?status=draft",
+    );
+  });
+
+  it("submits one preview-checked batch feature status mutation", async () => {
+    const body = {
+      target_status: "published" as const,
+      filter_status: "draft" as const,
+      expected_count: 7,
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        layer_id: "layer-1",
+        target_status: "published",
+        matched_count: 7,
+        updated_count: 7,
+        batch_id: "batch-1",
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await bulkUpdateFeatureStatuses("layer-1", body);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://geo.test/api/v1/admin/layers/layer-1/features/bulk-status",
+      expect.objectContaining({ method: "POST", body: JSON.stringify(body) }),
     );
   });
 

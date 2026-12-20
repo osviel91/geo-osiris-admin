@@ -1,9 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { updateLayerAction } from "@/app/actions";
+import {
+  bulkUpdateFeatureStatusAction,
+  deleteEmptyLayerAction,
+  updateLayerAction,
+} from "@/app/actions";
 import { getCurrentUser } from "@/lib/auth";
-import { disableLayer, enableLayer, getLayer, updateLayer } from "@/lib/geo-api";
+import {
+  bulkUpdateFeatureStatuses,
+  deleteEmptyLayer,
+  disableLayer,
+  enableLayer,
+  getLayer,
+  updateLayer,
+} from "@/lib/geo-api";
 import type { AdminLayer } from "@/lib/types";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/lib/geo-api", () => ({
@@ -11,6 +24,8 @@ vi.mock("@/lib/geo-api", () => ({
     status = 500;
   },
   archiveFeature: vi.fn(),
+  bulkUpdateFeatureStatuses: vi.fn(),
+  deleteEmptyLayer: vi.fn(),
   createFeature: vi.fn(),
   createLayer: vi.fn(),
   disableLayer: vi.fn(),
@@ -74,5 +89,116 @@ describe("updateLayerAction", () => {
 
     expect(enableLayer).not.toHaveBeenCalled();
     expect(disableLayer).not.toHaveBeenCalled();
+  });
+});
+
+describe("bulkUpdateFeatureStatusAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      userId: "reviewer",
+      displayName: "Reviewer",
+      email: null,
+    });
+    vi.mocked(bulkUpdateFeatureStatuses).mockResolvedValue({
+      layer_id: "layer-1",
+      target_status: "published",
+      matched_count: 7,
+      updated_count: 7,
+      batch_id: "batch-1",
+    });
+  });
+
+  it("submits the preview count and returns to the selected filter", async () => {
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+    form.set("targetStatus", "published");
+    form.set("filterStatus", "draft");
+    form.set("expectedCount", "7");
+
+    const result = await bulkUpdateFeatureStatusAction(null, form);
+
+    expect(result).toBeNull();
+    expect(bulkUpdateFeatureStatuses).toHaveBeenCalledWith("layer-1", {
+      target_status: "published",
+      filter_status: "draft",
+      expected_count: 7,
+    });
+    expect(revalidatePath).toHaveBeenCalledWith("/layers/layer-1");
+    expect(redirect).toHaveBeenCalledWith(
+      "/layers/layer-1?status=draft&batchUpdated=7&batchTarget=published",
+    );
+  });
+
+  it("rejects archived targets before calling the API", async () => {
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+    form.set("targetStatus", "archived");
+    form.set("expectedCount", "1");
+
+    const result = await bulkUpdateFeatureStatusAction(null, form);
+
+    expect(result).toMatchObject({ error: { status: 422 } });
+    expect(bulkUpdateFeatureStatuses).not.toHaveBeenCalled();
+  });
+
+  it("requires an authenticated Admin user", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+    form.set("targetStatus", "published");
+    form.set("expectedCount", "1");
+
+    const result = await bulkUpdateFeatureStatusAction(null, form);
+
+    expect(result).toMatchObject({ error: { status: 401 } });
+    expect(bulkUpdateFeatureStatuses).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteEmptyLayerAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      userId: "reviewer",
+      displayName: "Reviewer",
+      email: null,
+    });
+    vi.mocked(deleteEmptyLayer).mockResolvedValue(undefined);
+  });
+
+  it("deletes through the API and returns to the layer list", async () => {
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+    form.set("confirmation", "phase4-smoke");
+
+    const result = await deleteEmptyLayerAction(null, form);
+
+    expect(result).toBeNull();
+    expect(deleteEmptyLayer).toHaveBeenCalledWith("layer-1", "phase4-smoke");
+    expect(revalidatePath).toHaveBeenCalledWith("/layers");
+    expect(redirect).toHaveBeenCalledWith("/layers");
+  });
+
+  it("rejects a missing slug confirmation before calling the API", async () => {
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+
+    const result = await deleteEmptyLayerAction(null, form);
+
+    expect(result).toMatchObject({ error: { status: 422 } });
+    expect(deleteEmptyLayer).not.toHaveBeenCalled();
+  });
+
+  it("requires an authenticated Admin user", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(null);
+    const form = new FormData();
+    form.set("layerId", "layer-1");
+    form.set("confirmation", "phase4-smoke");
+
+    const result = await deleteEmptyLayerAction(null, form);
+
+    expect(result).toMatchObject({ error: { status: 401 } });
+    expect(deleteEmptyLayer).not.toHaveBeenCalled();
   });
 });

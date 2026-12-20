@@ -6,8 +6,10 @@ import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
 import {
   archiveFeature,
+  bulkUpdateFeatureStatuses,
   createFeature,
   createLayer,
+  deleteEmptyLayer,
   disableLayer,
   enableLayer,
   getLayer,
@@ -21,7 +23,11 @@ import {
   buildLayerUpdate,
   type LayerFormFields,
 } from "@/lib/layer-form";
-import type { FeatureStatus } from "@/lib/types";
+import {
+  isBatchFeatureStatus,
+  type BatchFeatureStatus,
+  type FeatureStatus,
+} from "@/lib/types";
 
 function unauthorized(): ActionState {
   return { error: { status: 401, message: "Authentication required." } };
@@ -149,4 +155,76 @@ export async function archiveFeatureAction(
   }
   revalidatePath(`/layers/${layerId}`);
   redirect(`/layers/${layerId}`);
+}
+
+export async function bulkUpdateFeatureStatusAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await getCurrentUser())) return unauthorized();
+  const layerId = str(formData, "layerId");
+  const targetValue = str(formData, "targetStatus");
+  const filterValue = str(formData, "filterStatus");
+  const expectedCountValue = str(formData, "expectedCount");
+  const expectedCount = Number(expectedCountValue);
+
+  if (!layerId) return { error: { status: 422, message: "Missing layer id." } };
+  if (!isBatchFeatureStatus(targetValue)) {
+    return { error: { status: 422, message: "Invalid target status." } };
+  }
+  if (filterValue && !isBatchFeatureStatus(filterValue)) {
+    return { error: { status: 422, message: "Invalid status filter." } };
+  }
+  if (!/^\d+$/.test(expectedCountValue) || !Number.isSafeInteger(expectedCount)) {
+    return { error: { status: 422, message: "Invalid preview count." } };
+  }
+
+  const targetStatus: BatchFeatureStatus = targetValue;
+  const filterStatus: BatchFeatureStatus | null = filterValue
+    ? (filterValue as BatchFeatureStatus)
+    : null;
+  let updatedCount: number;
+  try {
+    const result = await bulkUpdateFeatureStatuses(layerId, {
+      target_status: targetStatus,
+      filter_status: filterStatus,
+      expected_count: expectedCount,
+    });
+    updatedCount = result.updated_count;
+  } catch (error) {
+    const actionError = describeError(error);
+    if (actionError.status === 409) revalidatePath(`/layers/${layerId}`);
+    return { error: actionError };
+  }
+
+  revalidatePath(`/layers/${layerId}`);
+  const params = new URLSearchParams();
+  if (filterStatus) params.set("status", filterStatus);
+  params.set("batchUpdated", String(updatedCount));
+  params.set("batchTarget", targetStatus);
+  redirect(`/layers/${layerId}?${params.toString()}`);
+  return null;
+}
+
+export async function deleteEmptyLayerAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  if (!(await getCurrentUser())) return unauthorized();
+  const layerId = str(formData, "layerId");
+  const confirmation = str(formData, "confirmation");
+  if (!layerId) return { error: { status: 422, message: "Missing layer id." } };
+  if (!confirmation) {
+    return { error: { status: 422, message: "Type the layer slug to confirm." } };
+  }
+
+  try {
+    await deleteEmptyLayer(layerId, confirmation);
+  } catch (error) {
+    return { error: describeError(error) };
+  }
+
+  revalidatePath("/layers");
+  redirect("/layers");
+  return null;
 }
